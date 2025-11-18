@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  phoneNumber String   @unique
+  name        String
+  password    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  conversations ConversationMember[]
+  messages     Message[]
+  receipts     MessageReceipt[]
+}
+
+model Conversation {
+  id          String                @id @default(cuid())
+  title       String
+  type        ConversationType      @default(DIRECT)
+  createdAt   DateTime              @default(now())
+  messages    Message[]
+  members     ConversationMember[]
+}
+
+model ConversationMember {
+  id             String        @id @default(cuid())
+  conversation   Conversation  @relation(fields: [conversationId], references: [id])
+  conversationId String
+  user           User          @relation(fields: [userId], references: [id])
+  userId         String
+  role           MemberRole    @default(PARTICIPANT)
+  joinedAt       DateTime      @default(now())
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversation   Conversation  @relation(fields: [conversationId], references: [id])
+  conversationId String
+  sender         User          @relation(fields: [senderId], references: [id])
+  senderId       String
+  content        String
+  createdAt      DateTime      @default(now())
+  receipts       MessageReceipt[]
+}
+
+model MessageReceipt {
+  id        String         @id @default(cuid())
+  message   Message        @relation(fields: [messageId], references: [id])
+  messageId String
+  user      User           @relation(fields: [userId], references: [id])
+  userId    String
+  status    ReceiptStatus  @default(SENT)
+  createdAt DateTime       @default(now())
+
+  @@unique([messageId, userId])
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum MemberRole {
+  PARTICIPANT
+  ADMIN
+}
+
+enum ReceiptStatus {
+  SENT
+  DELIVERED
+  READ
+}
